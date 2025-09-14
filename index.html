@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Dossier Médicaux</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Roboto',sans-serif;background:linear-gradient(135deg,#e0eafc,#f7f9fc);margin:0;padding:0;color:#333;display:flex;justify-content:center;}
+.container{max-width:900px;width:100%;padding:20px;box-sizing:border-box;}
+header{background:linear-gradient(90deg,#007acc,#005fa3);color:white;padding:20px;text-align:center;font-size:28px;font-weight:700;border-radius:10px 10px 0 0;box-shadow:0 4px 12px rgba(0,0,0,0.2);margin-bottom:20px;}
+#login,#dashboard,#details{display:none;background:white;padding:25px;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,0.15);transition:all 0.3s;}
+input,select,textarea{width:100%;padding:10px;margin:5px 0 15px 0;border-radius:6px;border:1px solid #ccc;box-sizing:border-box;}
+button{cursor:pointer;border:none;border-radius:6px;padding:10px 18px;font-weight:500;transition:all 0.2s;}
+button:hover{opacity:0.9;}
+#login button{background:#007acc;color:white;width:100%;}
+#createForm,#editPatientForm,#registerForm{background:#f9fafe;padding:20px;margin:15px 0;border-radius:10px;box-shadow:0 3px 10px rgba(0,0,0,0.1);}
+.patient-section{margin-top:20px;}
+.letter-header{font-size:20px;font-weight:700;margin:10px 0;color:#007acc;border-bottom:2px solid #007acc;padding-bottom:3px;}
+.patient-card{background:white;padding:12px;margin:5px 0;border-radius:10px;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,0.1);display:flex;align-items:center;transition:transform 0.2s,box-shadow 0.2s;}
+.patient-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.18);}
+.patient-card img{width:50px;height:50px;border-radius:50%;margin-right:12px;object-fit:cover;border:2px solid #007acc;cursor:pointer;}
+.intervention{background:white;border-radius:10px;margin:10px 0;box-shadow:0 2px 5px rgba(0,0,0,0.1);overflow:hidden;transition:all 0.3s;}
+.intervention-header{padding:12px;background:#e9f0fb;cursor:pointer;font-weight:600;display:flex;justify-content:space-between;align-items:center;transition:background 0.3s;}
+.intervention-header:hover{background:#d2e0fb;}
+.intervention-header span{font-size:14px;color:#555;}
+.intervention-content{display:none;padding:12px;border-top:1px solid #ddd;white-space:pre-line;}
+.intervention.expanded .intervention-content{display:block;}
+.buttons{margin-top:10px;text-align:right;}
+.btn{padding:5px 10px;margin-left:5px;border-radius:5px;}
+.btn-edit{background:#ffcc00;}
+.btn-save{background:#00cc66;color:white;}
+.btn-delete{background:#ff4444;color:white;}
+textarea{width:100%;border:1px solid #ccc;border-radius:5px;padding:8px;}
+#patientInfo{background:#eef5fc;padding:15px;border-radius:10px;margin-bottom:15px;}
+#photoModal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;}
+#photoModal img{max-width:90%;max-height:90%;border-radius:10px;}
+</style>
+</head>
+<body>
+<div class="container">
+<header>Dossier Médicaux</header>
+
+<!-- Connexion -->
+<div id="login">
+<h2>Connexion</h2>
+<input id="username" placeholder="Utilisateur"><br>
+<input id="password" type="password" placeholder="Mot de passe"><br>
+<button onclick="login()">Se connecter</button>
+<p>Pas de compte ? <button onclick="toggleRegisterForm()">Créer un compte</button></p>
+<div id="registerForm" style="display:none;">
+<h3>Créer un compte</h3>
+<input id="newUsername" placeholder="Nouvel utilisateur"><br>
+<input id="newPassword" type="password" placeholder="Mot de passe"><br>
+<button onclick="createAccount()">Créer</button>
+<button onclick="toggleRegisterForm()">Annuler</button>
+</div>
+</div>
+
+<!-- Tableau de bord -->
+<div id="dashboard">
+<h2>Tableau de bord</h2>
+<input type="text" id="searchPatient" placeholder="Rechercher..." onkeyup="filterPatients()"><br>
+<button onclick="toggleCreateForm()">Nouveau dossier</button>
+
+<div id="createForm" style="display:none;">
+<h3>Créer un dossier patient</h3>
+<label>Nom Prénom</label><input type="text" id="patientNameInput">
+<label>Date de naissance</label><input type="date" id="patientDOBInput">
+<label>Sexe</label><select id="patientSexInput"><option value="H">H</option><option value="F">F</option><option value="Autre">Autre</option></select>
+<label>Groupe sanguin</label><select id="patientBloodInput"><option value="">Indéfini</option><option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option><option value="AB+">AB+</option><option value="AB-">AB-</option><option value="O+">O+</option><option value="O-">O-</option></select>
+<label>Photo</label><input type="file" id="patientPhotoInput" accept="image/*"><br>
+<button onclick="createPatient()">Créer</button>
+<button onclick="toggleCreateForm()">Annuler</button>
+</div>
+
+<div id="patientList"></div>
+</div>
+
+<!-- Détails patient -->
+<div id="details">
+<button onclick="backToDashboard()">⬅ Retour</button>
+<h2 id="patientName"></h2>
+<img id="patientPhoto" style="max-width:200px;border-radius:10px;margin-bottom:15px;cursor:pointer;" onclick="showModal(this.src)"><br>
+<div id="patientInfo"></div>
+
+<!-- Formulaire modification inline -->
+<div id="editPatientForm" style="display:none;">
+<h3>Modifier le patient</h3>
+<label>Nom Prénom</label><input type="text" id="editName">
+<label>Date de naissance</label><input type="date" id="editDOB">
+<label>Sexe</label><select id="editSex"><option value="H">H</option><option value="F">F</option><option value="Autre">Autre</option></select>
+<label>Groupe sanguin</label><select id="editBlood"><option value="">Indéfini</option><option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option><option value="AB+">AB+</option><option value="AB-">AB-</option><option value="O+">O+</option><option value="O-">O-</option></select>
+<label>Photo</label><input type="file" id="editPhoto" accept="image/*"><br>
+<button onclick="savePatientEdit()">Enregistrer</button>
+<button onclick="cancelPatientEdit()">Annuler</button>
+</div>
+
+<div style="margin-top:10px;">
+<button class="btn btn-edit" onclick="showPatientEdit()">Modifier</button>
+<button class="btn btn-delete" onclick="deleteCurrentPatient()">Supprimer</button>
+</div>
+
+<h3>Ajouter une intervention</h3>
+<textarea id="newIntervention" rows="5" placeholder="Détails de l’intervention..."></textarea><br>
+<button onclick="addIntervention()">Ajouter</button>
+
+<h3>Historique des interventions</h3>
+<div id="interventionList"></div>
+</div>
+
+<div id="photoModal" onclick="closeModal()"><img id="modalImg"></div>
+
+<script>
+// Données
+let users=JSON.parse(localStorage.getItem("users")||'[{"username":"ems","password":"1234"}]');
+let patients=JSON.parse(localStorage.getItem("patients")||'[]');
+let currentPatientIndex=null;
+let dossierCounter=patients.length>0?Math.max(...patients.map(p=>p.id))+1:1;
+
+// Connexion
+window.onload=()=>{document.getElementById("login").style.display="block";}
+function login(){let u=document.getElementById("username").value.trim();let p=document.getElementById("password").value.trim();let user=users.find(x=>x.username===u && x.password===p);if(user){document.getElementById("login").style.display="none";document.getElementById("dashboard").style.display="block";renderPatients();}else alert("Identifiants invalides !");}
+function toggleRegisterForm(){let f=document.getElementById("registerForm");f.style.display=(f.style.display==="none"?"block":"none");}
+function createAccount(){let u=document.getElementById("newUsername").value.trim();let p=document.getElementById("newPassword").value.trim();if(!u||!p)return alert("Utilisateur et mot de passe requis");if(users.find(x=>x.username===u))return alert("Utilisateur déjà existant");users.push({username:u,password:p});localStorage.setItem("users",JSON.stringify(users));alert("Compte créé !");toggleRegisterForm();}
+
+// Gestion patients
+function toggleCreateForm(){let f=document.getElementById("createForm");f.style.display=(f.style.display==="none"?"block":"none");}
+function clearCreateForm(){document.getElementById("patientNameInput").value="";document.getElementById("patientDOBInput").value="";document.getElementById("patientSexInput").value="H";document.getElementById("patientBloodInput").value="";document.getElementById("patientPhotoInput").value="";}
+function createPatient(){
+    let name=document.getElementById("patientNameInput").value.trim();
+    let dob=document.getElementById("patientDOBInput").value;
+    let sex=document.getElementById("patientSexInput").value;
+    let blood=document.getElementById("patientBloodInput").value;
+    let file=document.getElementById("patientPhotoInput").files[0];
+    if(!name||!dob||!sex){alert("Nom, date de naissance et sexe obligatoires.");return;}
+    let reader=new FileReader();
+    reader.onload=()=>{patients.push({id:dossierCounter++,name:name,DOB:dob,sex:sex,blood:blood,photo:reader.result,history:[]});saveAndRender();toggleCreateForm();clearCreateForm();}
+    if(file){reader.readAsDataURL(file);}else{patients.push({id:dossierCounter++,name:name,DOB:dob,sex:sex,blood:blood,photo:null,history:[]});saveAndRender();toggleCreateForm();clearCreateForm();}
+}
+function saveAndRender(){localStorage.setItem("patients",JSON.stringify(patients));renderPatients();}
+function sortPatients(){patients.sort((a,b)=>a.name.localeCompare(b.name,'fr',{sensitivity:'base'}));}
+function renderPatients(list=patients){
+    let container=document.getElementById("patientList");container.innerHTML="";sortPatients();
+    if(list.length===0){container.innerText="Aucun patient."; return;}
+    let currentLetter="";
+    list.forEach(p=>{
+        let firstLetter=p.name.charAt(0).toUpperCase();
+        if(firstLetter!==currentLetter){currentLetter=firstLetter;let section=document.createElement("div");section.className="patient-section";section.innerHTML=`<div class="letter-header">${currentLetter}</div>`;container.appendChild(section);}
+        let card=document.createElement("div");card.className="patient-card";let leftDiv=document.createElement("div");
+        if(p.photo){leftDiv.innerHTML=`<img src="${p.photo}"> ${p.name}`;}else{leftDiv.innerHTML=p.name;}
+        card.appendChild(leftDiv);
+        card.onclick=()=>showDetails(patients.indexOf(p));container.lastChild.appendChild(card);
+    });
+}
+function filterPatients(){let q=document.getElementById("searchPatient").value.toLowerCase();let f=patients.filter(p=>p.name.toLowerCase().includes(q));renderPatients(f);}
+
+// Détails
+function showDetails(i){currentPatientIndex=i;let p=patients[i];document.getElementById("dashboard").style.display="none";document.getElementById("details").style.display="block";document.getElementById("patientName").innerText=p.name;document.getElementById("patientPhoto").src=p.photo||"";document.getElementById("patientInfo").innerHTML=`<strong>Dossier #:</strong> ${p.id}<br><strong>Date de naissance:</strong> ${p.DOB}<br><strong>Sexe:</strong> ${p.sex}<br><strong>Groupe sanguin:</strong> ${p.blood||'Indéfini'}<br><strong>Nombre d'interventions:</strong> ${p.history.length}`;renderInterventions();}
+function backToDashboard(){document.getElementById("details").style.display="none";document.getElementById("dashboard").style.display="block";}
+
+// Zoom photo
+function showModal(src){document.getElementById("photoModal").style.display="flex";document.getElementById("modalImg").src=src;}
+function closeModal(){document.getElementById("photoModal").style.display="none";}
+
+// Interventions
+function addIntervention(){let txt=document.getElementById("newIntervention").value.trim();if(!txt)return alert("Champ vide !");patients[currentPatientIndex].history.push(txt);document.getElementById("newIntervention").value="";saveAndRender();renderInterventions();}
+function renderInterventions(){let list=document.getElementById("interventionList");let patient=patients[currentPatientIndex];list.innerHTML="";if(patient.history.length===0){list.innerText="Aucune intervention.";return;}patient.history.forEach((interv,i)=>{let div=document.createElement("div");div.className="intervention";let header=document.createElement("div");header.className="intervention-header";header.innerHTML="🩺 Intervention "+(i+1)+" <span>(cliquer pour voir)</span>";let content=document.createElement("div");content.className="intervention-content";let text=document.createElement("div");text.innerText=interv;content.appendChild(text);let editArea=document.createElement("textarea");editArea.style.display="none";editArea.value=interv;content.appendChild(editArea);let btns=document.createElement("div");btns.className="buttons";let edit=document.createElement("button");edit.className="btn btn-edit";edit.innerText="Modifier";edit.onclick=(e)=>{e.stopPropagation();text.style.display="none";editArea.style.display="block";edit.style.display="none";save.style.display="inline-block";cancel.style.display="inline-block";};let save=document.createElement("button");save.className="btn btn-save";save.innerText="Enregistrer";save.style.display="none";save.onclick=(e)=>{e.stopPropagation();patient.history[i]=editArea.value;saveAndRender();renderInterventions();};let cancel=document.createElement("button");cancel.className="btn btn-cancel";cancel.innerText="Annuler";cancel.style.display="none";cancel.onclick=(e)=>{e.stopPropagation();renderInterventions();};let del=document.createElement("button");del.className="btn btn-delete";del.innerText="Supprimer";del.onclick=(e)=>{e.stopPropagation();if(confirm("Supprimer ?")){patient.history.splice(i,1);saveAndRender();renderInterventions();}};btns.appendChild(edit);btns.appendChild(save);btns.appendChild(cancel);btns.appendChild(del);content.appendChild(btns);div.appendChild(header);div.appendChild(content);header.onclick=()=>div.classList.toggle("expanded");list.appendChild(div);});}
+
+// Modification patient inline
+function showPatientEdit(){let p=patients[currentPatientIndex];document.getElementById("editPatientForm").style.display="block";document.getElementById("editName").value=p.name;document.getElementById("editDOB").value=p.DOB;document.getElementById("editSex").value=p.sex;document.getElementById("editBlood").value=p.blood;}
+function savePatientEdit(){let p=patients[currentPatientIndex];p.name=document.getElementById("editName").value; p.DOB=document.getElementById("editDOB").value;p.sex=document.getElementById("editSex").value;p.blood=document.getElementById("editBlood").value;let file=document.getElementById("editPhoto").files[0];if(file){let reader=new FileReader();reader.onload=()=>{p.photo=reader.result;finishPatientEdit();};reader.readAsDataURL(file);}else{finishPatientEdit();}}
+function finishPatientEdit(){document.getElementById("editPatientForm").style.display="none";saveAndRender();showDetails(currentPatientIndex);}
+function cancelPatientEdit(){document.getElementById("editPatientForm").style.display="none";}
+
+// Supprimer patient
+function deleteCurrentPatient(){if(confirm("Supprimer ce patient ?")){patients.splice(currentPatientIndex,1);saveAndRender();backToDashboard();}}
+</script>
+</div>
+</body>
+</html>
+
